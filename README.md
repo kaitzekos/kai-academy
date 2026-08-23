@@ -1,36 +1,159 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KaiMath
+
+KaiMath is a math learning platform for students, instructors, and administrators. It combines grade-aware interactive games with a library of downloadable educational resources. The project is created by Gerald Jay "Kai" Singue Hatad, Math Coach/Teacher.
+
+## What is included
+
+- Public pages for the home page, about, contact, games, and resources
+- Grade-level game browsing and game sessions with score and time tracking
+- Resource browsing for training modules, books, workbooks, and laboratory manuals
+- Registration and credential-based sign-in using NextAuth.js
+- Student dashboard pages for games and activity
+- Admin pages and APIs for managing games and educational content
+- PostgreSQL persistence through Prisma ORM
+- Reusable UI components built with Radix UI, Tailwind CSS, and Lucide icons
+
+## Technology
+
+- Next.js 16 with the App Router and TypeScript
+- React 19
+- PostgreSQL and Prisma 7
+- NextAuth.js credentials authentication
+- Tailwind CSS 4 and Radix UI primitives
+- npm for dependency and script management
 
 ## Getting Started
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 20 or newer
+- npm
+- PostgreSQL
+
+## Local setup
+
+1. Clone the private repository and enter the project directory:
+
+    ```bash
+    git clone <repository-url>
+    cd kaimath
+    ```
+
+2. Install dependencies:
+
+    ```bash
+    npm install
+    ```
+
+3. Create a `.env` file in the project root:
+
+    ```env
+    DATABASE_URL="postgresql://user:password@localhost:5432/kaimath"
+    AUTH_SECRET="replace-with-a-long-random-secret"
+    ```
+
+    `AUTH_SECRET` is used by the current NextAuth.js setup. Do not commit `.env` files or real credentials.
+
+4. Apply the Prisma migrations and optionally seed sample records:
+
+    ```bash
+    npx prisma migrate dev
+    npm run db:seed
+    ```
+
+5. Start the development server:
+
+    ```bash
+    npm run dev
+    ```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Available scripts
+
+```
+kaimath/
+├── app/                    # Next.js App Router pages
+│   ├── (public)/           # Public routes
+│   ├── (auth)/             # Authentication routes
+│   ├── admin/              # Admin panel
+│   ├── dashboard/          # User dashboard
+│   ├── games/              # Games section
+│   ├── resources/          # Content library
+│   └── api/                # API routes
+├── components/             # React components
+│   ├── admin/              # Admin components
+│   ├── content/           # Content display components
+│   ├── games/             # Game components
+│   ├── layout/            # Layout components
+│   └── ui/                # shadcn/ui components
+├── lib/                    # Utilities
+│   ├── db/                # Database connection
+│   └── auth.ts            # Auth configuration
+├── prisma/                 # Prisma schema and migrations
+└── public/                 # Static assets
+    └── content/           # Uploaded content files
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database Schema
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **User**: User accounts with roles (Student, Instructor, Admin)
+- **Game**: Math games with configurations
+- **GameSession**: User game sessions with scores and time tracking
+- **ContentItem**: Training modules, books, workbooks, and lab manuals
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
+- `npm run db:seed` - Seed database with sample data
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Vercel (Recommended)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push your code to GitHub
+2. Import your repository to Vercel
+3. Add environment variables in Vercel dashboard
+4. Deploy
 
-## Deploy on Vercel
+### Self-Hosted
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server with Webpack |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npm run db:seed` | Seed the database using `prisma/seed.ts` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```text
+app/                 App Router pages and route handlers
+components/          Layout, game, content, admin, and UI components
+lib/                 Authentication, database, and shared utilities
+prisma/              Schema, migrations, and seed data
+public/content/      Local content files served by the application
+types/               TypeScript declarations
+```
+
+The main data models are `User`, `Game`, `GameSession`, and `ContentItem`. Users have `Student`, `Instructor`, or `Admin` roles. Content items support `TrainingModule`, `Book`, `Workbook`, and `LabManual` types, with local, national, and international publication metadata.
+
+## Current development notes
+
+- The repository is private and the project is proprietary.
+- The credentials provider currently looks up users but does not verify a stored password. Before production use, add password-hash storage to the `User` model and verify hashes during authorization.
+- Content is currently stored on the local filesystem under `public/content/`. A production deployment should use durable shared storage instead.
+- PostgreSQL is required because the Prisma datasource is configured for `postgresql`.
+
+## Deployment
+
+The application can be deployed to Vercel or another Node.js host. Configure `DATABASE_URL` and `AUTH_SECRET` in the host's environment settings, run the production build, and use a managed PostgreSQL database with durable content storage.
+
+## Author
+
+Gerald Jay "Kai" Singue Hatad, Math Coach/Teacher
+## About the Creator
