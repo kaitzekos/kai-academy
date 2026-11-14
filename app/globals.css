@@ -1,125 +1,309 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/* ─────────────────────────────────────────────────────────────
+   Slate and Chalk
+   A green classroom board: chalk-white type, coloured chalk that
+   codes subjects, yellow chalk reserved for "what you are doing now",
+   a wooden chalk ledge, and white bond-paper handouts for reading.
+   Every text pair here meets WCAG 2.2 AA (most meet AAA).
+   ───────────────────────────────────────────────────────────── */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --font-sans: var(--font-andika), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-playpen), var(--font-andika), cursive;
+
+  --color-slate: var(--slate);
+  --color-slate-raised: var(--slate-raised);
+  --color-slate-deep: var(--slate-deep);
+  --color-chalk: var(--chalk);
+  --color-chalk-dim: var(--chalk-dim);
+  --color-chalk-line: var(--chalk-line);
+  --color-chalk-yellow: var(--chalk-yellow);
+  --color-chalk-pink: var(--chalk-pink);
+  --color-chalk-blue: var(--chalk-blue);
+  --color-chalk-green: var(--chalk-green);
+  --color-chalk-orange: var(--chalk-orange);
+  --color-chalk-error: var(--chalk-error);
+  --color-wood: var(--wood);
+  --color-wood-dark: var(--wood-dark);
+  --color-wood-ink: var(--wood-ink);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-link: var(--ink-link);
+
+  /* Names the Radix-based primitives expect. */
+  --color-background: var(--slate);
+  --color-foreground: var(--chalk);
+  --color-popover: var(--slate-raised);
+  --color-popover-foreground: var(--chalk);
+  --color-accent: color-mix(in srgb, var(--chalk) 12%, transparent);
+  --color-accent-foreground: var(--chalk);
+  --color-muted-foreground: var(--chalk-dim);
+  --color-border: var(--chalk-line);
+  --color-input: var(--chalk-line);
+  --color-ring: var(--chalk-yellow);
+  --color-destructive: var(--chalk-error);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  --slate: #1f3d33;
+  --slate-raised: #284a3f;
+  --slate-deep: #18322a;
+  --chalk: #f3f1ea;
+  --chalk-dim: #c2d1c8;
+  --chalk-line: #7f9a8e;
+  --chalk-yellow: #f7d154;
+  --chalk-pink: #f4a6c0;
+  --chalk-blue: #93cdf2;
+  --chalk-green: #a8e0a0;
+  --chalk-orange: #f7b26b;
+  --chalk-error: #ff9f8f;
+  --on-yellow: #1a2e27;
+  --wood: #7a4f2c;
+  --wood-dark: #5e3b1f;
+  --wood-ink: #fff4e2;
+  --paper: #fdfcf8;
+  --ink: #1c2a24;
+  --ink-dim: #4a5a52;
+  --ink-link: #1d5a8c;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-draw: 520ms;
+
+  color-scheme: dark;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    border-color: var(--chalk-line);
   }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--slate);
+    /* Eraser haze: wide, low smears where the board was wiped. Text contrast stays AA on the lightest patch. */
+    background-image:
+      radial-gradient(ellipse 55% 16% at 22% 14%, rgb(255 255 255 / 0.07), transparent 72%),
+      radial-gradient(ellipse 45% 12% at 78% 46%, rgb(255 255 255 / 0.06), transparent 72%),
+      radial-gradient(ellipse 60% 14% at 38% 82%, rgb(255 255 255 / 0.065), transparent 72%);
+    background-attachment: fixed;
+    color: var(--chalk);
+    font-family: var(--font-andika), "Segoe UI", system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--chalk-yellow);
   }
+
+  h1, h2, h3 {
+    font-family: var(--font-playpen), var(--font-andika), cursive;
+    font-weight: 700;
+    line-height: 1.08;
+    text-wrap: balance;
+    overflow-wrap: break-word; /* a long word never pushes the page sideways */
+    letter-spacing: -0.01em;
+  }
+
+  p { text-wrap: pretty; }
+
+  /* Links are always underlined, so they never rely on colour alone (WCAG 1.4.1).
+     Navigation, buttons and whole-row links opt out with the no-underline class. */
+  a {
+    text-decoration-line: underline;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 2px;
+  }
+
+  ::selection {
+    background: var(--chalk-yellow);
+    color: var(--on-yellow);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--chalk-yellow);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Scrollbars carry the board too. */
+  * {
+    scrollbar-color: var(--chalk-line) var(--slate-deep);
+  }
+
+  img, svg, video { max-width: 100%; }
+}
+
+/* ── Pieces of the world ─────────────────────────────────────── */
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    background: var(--chalk-yellow);
+    color: var(--on-yellow);
+    font-weight: 700;
+    padding: 0.75rem 1.25rem;
+    border-radius: 6px;
+    transition: top var(--dur) var(--ease-out);
+  }
+  .skip-link:focus { top: 1rem; outline-color: var(--chalk); }
+
+  /* A board panel: drawn with a chalk line, never a shadowed card. */
+  .board-frame {
+    border: 2px solid color-mix(in srgb, var(--chalk) 55%, transparent); /* follows the board: chalk on slate, ink on whiteboard */
+    border-radius: 6px;
+  }
+
+  .chalk-rule {
+    border: 0;
+    border-top: 2px dashed var(--chalk-line);
+  }
+
+  /* White bond-paper handout pinned to the board, for long reading. */
+  .paper {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 3px;
+  }
+  .paper a { color: var(--ink-link); }
+  .paper :focus-visible { outline-color: var(--ink-link); }
+  .paper ::selection { background: var(--chalk-yellow); color: var(--on-yellow); }
+
+  /* The wooden chalk ledge. Chalk on the ledge stays chalk-coloured on either board. */
+  .ledge {
+    background: var(--wood);
+    border-top: 5px solid var(--wood-dark);
+    color: var(--wood-ink);
+    --chalk-yellow: #f7d154;
+    --chalk-pink: #f4a6c0;
+    --chalk-blue: #93cdf2;
+    --chalk-green: #a8e0a0;
+    --chalk-orange: #f7b26b;
+  }
+
+  .chalk-stick {
+    display: inline-block;
+    width: 2.75rem;
+    height: 0.7rem;
+    border-radius: 999px;
+  }
+
+  /* Scores, counts and clocks: equal-width numerals, so a changing number never shifts the line. */
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* A chalk stroke being drawn. Used by ticks, crosses, stars and underlines. */
+  .chalk-draw path,
+  .chalk-draw polyline,
+  .chalk-draw line {
+    stroke-dasharray: var(--len, 200);
+    stroke-dashoffset: var(--len, 200);
+    animation: chalk-draw var(--dur-draw) var(--ease-out) forwards;
+  }
+  .chalk-draw > :nth-child(2) { animation-delay: 160ms; }
+}
+
+@keyframes chalk-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes chalk-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .chalk-draw path,
+  .chalk-draw polyline,
+  .chalk-draw line { stroke-dashoffset: 0; animation: none; }
+}
+
+/* ── Comfort settings (set from the Comfort menu, stored on the device) ───────── */
+
+/* Whiteboard: the same classroom in light colours, with markers instead of chalk.
+   Some readers find light text on a dark board tiring; every pair below is AA or better. */
+:root[data-board="white"] {
+  --slate: #f4f6f5;
+  --slate-raised: #ffffff;
+  --slate-deep: #ffffff;
+  --chalk: #17251f;
+  --chalk-dim: #46564e;
+  --chalk-line: #6f8279;
+  --chalk-yellow: #7a4b00;
+  --chalk-pink: #a8235a;
+  --chalk-blue: #145a94;
+  --chalk-green: #1d6b2f;
+  --chalk-orange: #9a4a06;
+  --chalk-error: #b3261e;
+  --on-yellow: #ffffff;
+  color-scheme: light;
+}
+:root[data-board="white"] body { background-image: none; }
+:root[data-board="white"] .paper { border: 2px solid #dfe3dc; }
+
+:root[data-size="2"] { font-size: 112.5%; }
+:root[data-size="3"] { font-size: 125%; }
+
+/* Extra spacing between letters, words and lines (WCAG 1.4.12 text spacing). */
+:root[data-spacing="wide"] body { letter-spacing: 0.06em; word-spacing: 0.16em; }
+:root[data-spacing="wide"] :is(p, li, dd, td, th, blockquote, label, button, a) { line-height: 1.8; }
+:root[data-spacing="wide"] :is(h1, h2, h3) { letter-spacing: 0.03em; line-height: 1.3; }
+
+:root[data-motion="less"] *,
+:root[data-motion="less"] *::before,
+:root[data-motion="less"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="less"] .chalk-draw :is(path, polyline, line) { stroke-dashoffset: 0; animation: none; }
+
+/* ── A lesson fits one screen ────────────────────────────────────────────────
+   The lecture, the activity and the materials share the viewport; each scrolls
+   on its own only if its content is taller than its share. On very short
+   screens (or at high zoom) the lesson falls back to an ordinary scrolling page. */
+@media (min-height: 600px) {
+  body:has([data-lesson-workspace]) { height: 100dvh; min-height: 0; overflow: hidden; }
+  body:has([data-lesson-workspace]) > main { display: flex; flex-direction: column; min-height: 0; }
+  body:has([data-lesson-workspace]) > footer { display: none; }
+  [data-lesson-workspace] { flex: 1 1 0; min-height: 0; }
+  [data-lesson-workspace] .lesson-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* Lecture and activity size their text to their own pane (cqh/cqw units in the components). */
+  [data-lesson-workspace] .lesson-pane.fit-text { container-type: size; }
+}
+
+@media (forced-colors: active) {
+  .board-frame, .paper { border: 2px solid CanvasText; }
+  .chalk-stick { forced-color-adjust: none; }
+}
+
+@media print {
+  body { background: var(--paper); color: var(--ink); }
+  .ledge, header, nav, .no-print { display: none !important; }
 }

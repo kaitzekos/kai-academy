@@ -30,12 +30,28 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files — secrets live here; only the example template is committed
 .env*
+!.env.example
+
+# secrets, keys & credentials
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+secrets.*
 
 # local development databases
 *.db
 *.db-journal
+*.sqlite
+*.sqlite3
+/.prisma-dev/
 
 # vercel
 .vercel
@@ -44,4 +60,27 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated prisma client
 /lib/generated/prisma
+
+# uploaded content (user files stay local; keep the folder itself)
+/public/content/*
+!/public/content/.gitkeep
+
+# logs
+logs
+*.log
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# editors & IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

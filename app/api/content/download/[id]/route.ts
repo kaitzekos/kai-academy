@@ -31,9 +31,9 @@ export async function GET(
           "Content-Disposition": `attachment; filename="${fileName}"`,
         },
       })
-    } catch (error) {
+    } catch {
       return NextResponse.json(
-        { error: "File not found on server" },
+        { error: "This file isn’t on the server yet. Ask the teacher to upload it." },
         { status: 404 }
       )
     }

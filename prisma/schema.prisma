@@ -1,5 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Learn more about the Prisma schema: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client-js"
@@ -13,6 +12,16 @@ enum UserRole {
   Student
   Instructor
   Admin
+}
+
+/// Where a course sits on the Kindergarten-to-doctorate ruler.
+enum Level {
+  Early     // Kindergarten to Grade 3
+  Upper     // Grades 4 to 6
+  Junior    // Grades 7 to 10
+  Senior    // Grades 11 to 12
+  College   // Undergraduate
+  Graduate  // Master's and doctoral
 }
 
 enum ContentType {
@@ -29,46 +38,119 @@ enum PublicationType {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  role      UserRole @default(Student)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?
+  role         UserRole @default(Student)
+  /// Set when someone asks to teach at sign-up. An admin then grants the Instructor role.
+  wantsToTeach Boolean  @default(false)
+  teachTopics  String?
+  teachNote    String?
+  /// When they agreed that their lessons are published under CC BY-NC-SA 4.0.
+  licenceAgreedAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  gameSessions GameSession[]
+  progress LessonProgress[]
+  courses  Course[]
+  lessons  Lesson[]
 
   @@map("users")
 }
 
-model Game {
+model Subject {
   id          String   @id @default(cuid())
-  title       String
+  slug        String   @unique
+  name        String
   description String?
-  gradeLevel  String   // e.g., "K", "1", "2", ..., "12"
-  gameType    String   // e.g., "addition", "multiplication", "fractions"
-  config      Json?    // Game-specific configuration
+  /// Chalk colour that codes this subject: yellow, pink, blue, green or orange.
+  color       String   @default("blue")
+  order       Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  gameSessions GameSession[]
+  courses Course[]
 
-  @@map("games")
+  @@map("subjects")
 }
 
-model GameSession {
+model Course {
   id        String   @id @default(cuid())
-  userId    String?
-  gameId    String
-  score     Int      @default(0)
-  timeSpent Int      @default(0) // in seconds
-  completed Boolean  @default(false)
+  slug      String
+  title     String
+  summary   String?
+  level     Level
+  order     Int      @default(0)
+  /// Courses made by volunteer teachers start unpublished until an admin reviews them.
+  published Boolean  @default(true)
+  /// Demonstration content that shows how lessons work, labelled as a sample.
+  sample    Boolean  @default(false)
+  authorId  String?
+  subjectId String
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
-  game Game  @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  subject   Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  lessons   Lesson[]
+  resources ContentItem[]
 
-  @@map("game_sessions")
+  @@unique([subjectId, slug])
+  @@map("courses")
+}
+
+model Lesson {
+  id              String   @id @default(cuid())
+  slug            String
+  /// Position in the course's numbered set, starting at 1.
+  number          Int
+  title           String
+  summary         String?
+  durationMinutes Int      @default(10)
+  /// Optional recorded lecture. Without it the lecture plays as a chalk talk of the slides.
+  videoUrl        String?
+  /// WebVTT captions for an uploaded video file.
+  captionsUrl     String?
+  /// [{ "title": string, "body": string }]
+  slides          Json     @default("[]")
+  /// [{ "slide": number, "text": string }]
+  transcript      Json     @default("[]")
+  notes           String   @default("")
+  /// { "type": "choice" | "arithmetic" | "flashcards", ... }
+  activity        Json
+  published       Boolean  @default(true)
+  authorId        String?
+  courseId        String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author   User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  progress LessonProgress[]
+
+  @@unique([courseId, slug])
+  @@unique([courseId, number])
+  @@map("lessons")
+}
+
+model LessonProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  completed Boolean  @default(false)
+  score     Int      @default(0)
+  total     Int      @default(0)
+  /// Seconds spent in the activity.
+  timeSpent Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@map("lesson_progress")
 }
 
 model ContentItem {
@@ -76,13 +158,16 @@ model ContentItem {
   title           String
   description     String?
   type            ContentType
-  gradeLevel      String?         // e.g., "K", "1", "2", ..., "12", or "All"
+  gradeLevel      String?
   publicationType PublicationType
   filePath        String
-  isbn            String?         // For National/International publications
-  copyright       String?         // For International publications
+  isbn            String?
+  copyright       String?
+  courseId        String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   @@map("content_items")
 }

@@ -1,141 +1,49 @@
-import { getServerSession } from "@/lib/auth-server"
-import { redirect } from "next/navigation"
-import { prisma } from "@/lib/db"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import type { Metadata } from "next"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { BookOpen, Gamepad2, Users, FileText } from "lucide-react"
+import { prisma } from "@/lib/db"
+import { requireAdminPage } from "@/lib/authz"
+
+export const metadata: Metadata = { title: "Admin" }
+export const dynamic = "force-dynamic"
 
 export default async function AdminPage() {
-  const session = await getServerSession()
-  if (!session?.user) {
-    redirect("/login")
-  }
-
-  if (session.user.role !== "Admin") {
-    redirect("/dashboard")
-  }
-
-  const [gamesCount, contentCount, usersCount, sessionsCount] = await Promise.all([
-    prisma.game.count(),
-    prisma.contentItem.count(),
+  await requireAdminPage()
+  const [subjects, courses, lessons, drafts, people, finished, library, applications] = await Promise.all([
+    prisma.subject.count(),
+    prisma.course.count(),
+    prisma.lesson.count({ where: { published: true } }),
+    prisma.lesson.count({ where: { published: false } }),
     prisma.user.count(),
-    prisma.gameSession.count(),
+    prisma.lessonProgress.count(),
+    prisma.contentItem.count(),
+    prisma.user.count({ where: { wantsToTeach: true } }),
   ])
 
+  const rows = [
+    { label: "Subjects", value: subjects, href: "/admin/courses" },
+    { label: "Courses", value: courses, href: "/admin/courses" },
+    { label: "Published lessons", value: lessons, href: "/admin/lessons" },
+    { label: "Draft lessons waiting for review", value: drafts, href: "/admin/lessons" },
+    { label: "People asking to teach", value: applications, href: "/admin/users" },
+    { label: "Library items", value: library, href: "/admin/library" },
+    { label: "People", value: people, href: "/admin/users" },
+    { label: "Lessons finished by learners", value: finished },
+  ]
+
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Admin Dashboard</h1>
-        <p className="text-muted-foreground">
-          Manage games, content, and users
-        </p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Games
-              </CardTitle>
-              <Gamepad2 className="h-5 w-5 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{gamesCount}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Content Items
-              </CardTitle>
-              <FileText className="h-5 w-5 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{contentCount}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Users
-              </CardTitle>
-              <Users className="h-5 w-5 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{usersCount}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Game Sessions
-              </CardTitle>
-              <BookOpen className="h-5 w-5 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{sessionsCount}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Manage Games</CardTitle>
-            <CardDescription>
-              Add, edit, or remove math games
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/admin/games">
-              <Button className="w-full">Manage Games</Button>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Manage Content</CardTitle>
-            <CardDescription>
-              Upload and manage training modules, books, workbooks, and lab manuals
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/admin/content">
-              <Button className="w-full">Manage Content</Button>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Manage Users</CardTitle>
-            <CardDescription>
-              View and manage user accounts and roles
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/admin/users">
-              <Button className="w-full">Manage Users</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+    <div>
+      <h1 className="text-5xl sm:text-6xl">Overview</h1>
+      <dl className="mt-8 max-w-2xl">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-baseline justify-between gap-6 border-t-2 border-dashed border-chalk-line py-4 last:border-b-2">
+            <dt className="text-xl">{r.href ? <Link href={r.href}>{r.label}</Link> : r.label}</dt>
+            <dd className="tabular text-3xl text-chalk-yellow">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-8">
+        <Link href="/admin/lessons/new" className="text-lg font-bold">Write a new lesson</Link>
+      </p>
     </div>
   )
 }
-

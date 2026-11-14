@@ -3,8 +3,11 @@
 
 export type {
   User,
-  Game,
-  GameSession,
+  Subject,
+  Course,
+  Lesson,
+  LessonProgress,
+
   ContentItem,
 } from "@prisma/client"
 

@@ -1,254 +1,136 @@
 "use client"
 
-import { useState } from "react"
-import type { ContentItem } from "@/types/prisma"
-
-type ContentType = "TrainingModule" | "Book" | "Workbook" | "LabManual"
-type PublicationType = "Local" | "National" | "International"
-
-const ContentTypeValues = {
-  TrainingModule: "TrainingModule" as ContentType,
-  Book: "Book" as ContentType,
-  Workbook: "Workbook" as ContentType,
-  LabManual: "LabManual" as ContentType,
-}
-
-const PublicationTypeValues = {
-  Local: "Local" as PublicationType,
-  National: "National" as PublicationType,
-  International: "International" as PublicationType,
-}
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ContentCard } from "@/components/content/ContentCard"
-import { Trash2, Plus } from "lucide-react"
+import { NativeSelect } from "@/components/ui/native-select"
 
-interface ContentManagerProps {
-  initialItems: ContentItem[]
-}
+type Item = { id: string; title: string; type: string; publicationType: string; gradeLevel: string | null; course: string | null }
 
-export function ContentManager({ initialItems }: ContentManagerProps) {
-  const [items, setItems] = useState(initialItems)
-  const [showForm, setShowForm] = useState(false)
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    type: ContentTypeValues.TrainingModule,
-    gradeLevel: "",
-    publicationType: PublicationTypeValues.Local,
-    isbn: "",
-    copyright: "",
-    file: null as File | null,
-  })
+const TYPE_LABEL: Record<string, string> = { TrainingModule: "Training module", Book: "Book", Workbook: "Workbook", LabManual: "Lab manual" }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+export function ContentManager({ items, courses }: { items: Item[]; courses: { id: string; label: string }[] }) {
+  const router = useRouter()
+  const formRef = useRef<HTMLFormElement>(null)
+  const [publication, setPublication] = useState("Local")
+  const [message, setMessage] = useState<{ error?: string; ok?: string }>({})
+  const [busy, setBusy] = useState(false)
+
+  async function upload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-
-    const formDataToSend = new FormData()
-    formDataToSend.append("title", formData.title)
-    formDataToSend.append("description", formData.description)
-    formDataToSend.append("type", formData.type)
-    formDataToSend.append("gradeLevel", formData.gradeLevel)
-    formDataToSend.append("publicationType", formData.publicationType)
-    if (formData.isbn) formDataToSend.append("isbn", formData.isbn)
-    if (formData.copyright) formDataToSend.append("copyright", formData.copyright)
-    if (formData.file) formDataToSend.append("file", formData.file)
-
+    setBusy(true)
+    setMessage({})
     try {
-      const response = await fetch("/api/admin/content", {
-        method: "POST",
-        body: formDataToSend,
-      })
-
-      if (response.ok) {
-        const newItem = await response.json()
-        setItems([newItem, ...items])
-        setShowForm(false)
-        setFormData({
-          title: "",
-          description: "",
-          type: ContentTypeValues.TrainingModule,
-          gradeLevel: "",
-          publicationType: PublicationTypeValues.Local,
-          isbn: "",
-          copyright: "",
-          file: null,
-        })
-      }
-    } catch (error) {
-      console.error("Error creating content:", error)
+      const res = await fetch("/api/admin/content", { method: "POST", body: new FormData(e.currentTarget) })
+      const data = await res.json()
+      if (!res.ok) return setMessage({ error: data.error })
+      formRef.current?.reset()
+      setPublication("Local")
+      setMessage({ ok: `Added ${data.title}.` })
+      router.refresh()
+    } catch {
+      setMessage({ error: "The upload didn’t reach the server. Check your connection and try again." })
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this item?")) return
-
-    try {
-      const response = await fetch(`/api/admin/content/${id}`, {
-        method: "DELETE",
-      })
-
-      if (response.ok) {
-        setItems(items.filter((item) => item.id !== id))
-      }
-    } catch (error) {
-      console.error("Error deleting content:", error)
-    }
+  async function remove(item: Item) {
+    if (!window.confirm(`Delete “${item.title}” and its file? This cannot be undone.`)) return
+    const res = await fetch(`/api/admin/content/${item.id}`, { method: "DELETE" })
+    setMessage(res.ok ? { ok: `Deleted ${item.title}.` } : { error: "That item couldn’t be deleted. Try again." })
+    router.refresh()
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Content Items</h2>
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Content
-        </Button>
-      </div>
+    <div className="flex flex-col gap-12">
+      <p role="status" aria-live="polite" className={message.error ? "font-bold text-chalk-error" : "font-bold text-chalk-green"}>
+        {message.error ?? message.ok ?? ""}
+      </p>
 
-      {showForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add New Content</CardTitle>
-            <CardDescription>Upload a new training module, book, workbook, or lab manual</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="title">Title</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="description">Description</Label>
-                <Input
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="type">Type</Label>
-                  <Select
-                    value={formData.type}
-                    onValueChange={(value) => setFormData({ ...formData, type: value as ContentType })}
-                  >
-                    <SelectTrigger id="type">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ContentTypeValues.TrainingModule}>Training Module</SelectItem>
-                      <SelectItem value={ContentTypeValues.Book}>Book</SelectItem>
-                      <SelectItem value={ContentTypeValues.Workbook}>Workbook</SelectItem>
-                      <SelectItem value={ContentTypeValues.LabManual}>Lab Manual</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="gradeLevel">Grade Level</Label>
-                  <Input
-                    id="gradeLevel"
-                    value={formData.gradeLevel}
-                    onChange={(e) => setFormData({ ...formData, gradeLevel: e.target.value })}
-                    placeholder="e.g., 1, 1-3, All"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="publicationType">Publication Type</Label>
-                <Select
-                  value={formData.publicationType}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, publicationType: value as PublicationType })
-                  }
-                >
-                  <SelectTrigger id="publicationType">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={PublicationTypeValues.Local}>Local Circulation</SelectItem>
-                    <SelectItem value={PublicationTypeValues.National}>National (ISBN)</SelectItem>
-                    <SelectItem value={PublicationTypeValues.International}>International (Copyright)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {formData.publicationType === PublicationTypeValues.National && (
-                <div>
-                  <Label htmlFor="isbn">ISBN</Label>
-                  <Input
-                    id="isbn"
-                    value={formData.isbn}
-                    onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
-                    required
-                  />
-                </div>
-              )}
-
-              {formData.publicationType === PublicationTypeValues.International && (
-                <div>
-                  <Label htmlFor="copyright">Copyright</Label>
-                  <Input
-                    id="copyright"
-                    value={formData.copyright}
-                    onChange={(e) => setFormData({ ...formData, copyright: e.target.value })}
-                    required
-                  />
-                </div>
-              )}
-
-              <div>
-                <Label htmlFor="file">File (PDF)</Label>
-                <Input
-                  id="file"
-                  type="file"
-                  accept=".pdf"
-                  onChange={(e) =>
-                    setFormData({ ...formData, file: e.target.files?.[0] || null })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <Button type="submit">Upload Content</Button>
-                <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+      {items.length === 0 ? (
+        <p className="text-xl text-chalk-dim">The library is empty.</p>
+      ) : (
+        <ul>
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-dashed border-chalk-line py-3 last:border-b-2">
+              <span className="flex-1">
+                <span className="block text-lg font-bold">{item.title}</span>
+                <span className="block text-chalk-dim">
+                  {TYPE_LABEL[item.type]} · {item.publicationType}
+                  {item.gradeLevel ? ` · Grade ${item.gradeLevel}` : ""}
+                  {item.course ? ` · ${item.course}` : ""}
+                </span>
+              </span>
+              <Button variant="danger" size="sm" onClick={() => remove(item)}>
+                <Trash2 aria-hidden className="size-4" /> Delete<span className="sr-only"> {item.title}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {items.map((item) => (
-          <div key={item.id} className="relative">
-            <ContentCard item={item} />
-            <Button
-              variant="destructive"
-              size="icon"
-              className="absolute top-2 right-2"
-              onClick={() => handleDelete(item.id)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+      <section aria-labelledby="upload-title" className="board-frame max-w-3xl p-6 sm:p-8">
+        <h2 id="upload-title" className="mb-6 text-3xl text-chalk-pink">Add to the library</h2>
+        <form ref={formRef} onSubmit={upload} className="grid gap-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Label htmlFor="lib-title">Title</Label>
+            <Input id="lib-title" name="title" required />
           </div>
-        ))}
-      </div>
+          <div className="sm:col-span-2">
+            <Label htmlFor="lib-description">Description</Label>
+            <Input id="lib-description" name="description" />
+          </div>
+          <div>
+            <Label htmlFor="lib-type">Type</Label>
+            <NativeSelect id="lib-type" name="type" defaultValue="TrainingModule">
+              {Object.entries(TYPE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </NativeSelect>
+          </div>
+          <div>
+            <Label htmlFor="lib-grade">Grade level</Label>
+            <Input id="lib-grade" name="gradeLevel" placeholder="e.g. 1-3 or All" />
+          </div>
+          <div>
+            <Label htmlFor="lib-publication">Publication</Label>
+            <NativeSelect id="lib-publication" name="publicationType" value={publication} onChange={(e) => setPublication(e.target.value)}>
+              <option value="Local">Local circulation</option>
+              <option value="National">National (with ISBN)</option>
+              <option value="International">International (with copyright)</option>
+            </NativeSelect>
+          </div>
+          <div>
+            <Label htmlFor="lib-course">Course (optional)</Label>
+            <NativeSelect id="lib-course" name="courseId" defaultValue="">
+              <option value="">Not linked to a course</option>
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </NativeSelect>
+          </div>
+          {publication === "National" && (
+            <div>
+              <Label htmlFor="lib-isbn">ISBN</Label>
+              <Input id="lib-isbn" name="isbn" required />
+            </div>
+          )}
+          {publication === "International" && (
+            <div>
+              <Label htmlFor="lib-copyright">Copyright line</Label>
+              <Input id="lib-copyright" name="copyright" required />
+            </div>
+          )}
+          <div className="sm:col-span-2">
+            <Label htmlFor="lib-file">PDF file</Label>
+            <Input id="lib-file" name="file" type="file" accept="application/pdf,.pdf" required aria-describedby="lib-file-hint" />
+            <p id="lib-file-hint" className="mt-2 text-chalk-dim">PDF only, up to 50 MB.</p>
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" size="lg" disabled={busy} aria-busy={busy}>{busy ? "Uploading…" : "Upload"}</Button>
+          </div>
+        </form>
+      </section>
     </div>
   )
 }
-

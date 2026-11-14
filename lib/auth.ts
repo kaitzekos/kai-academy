@@ -1,5 +1,6 @@
 import type { NextAuthConfig } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
+import bcrypt from "bcryptjs"
 import { prisma } from "./db"
 
 export const authConfig = {
@@ -16,16 +17,18 @@ export const authConfig = {
         }
 
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string }
+          where: { email: String(credentials.email).trim().toLowerCase() }
         })
 
-        if (!user) {
+        if (!user?.passwordHash) {
           return null
         }
 
-        // For now, we'll use a simple password check
-        // In production, you should hash passwords properly
-        // This is a placeholder - you'll need to add password hashing
+        const valid = await bcrypt.compare(String(credentials.password), user.passwordHash)
+        if (!valid) {
+          return null
+        }
+
         return {
           id: user.id,
           email: user.email,
@@ -47,11 +50,10 @@ export const authConfig = {
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async session({ session, token }: any) {
+      // Copy the id and role from the token onto the session. (Written as one statement on
+      // purpose: two lines starting with "(" and no semicolons once ran together as a call.)
       if (session.user) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (session.user as any).id = token.id
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (session.user as any).role = token.role
+        Object.assign(session.user, { id: token.id, role: token.role })
       }
       return session
     }

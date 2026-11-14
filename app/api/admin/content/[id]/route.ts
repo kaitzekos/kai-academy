@@ -11,7 +11,7 @@ export async function DELETE(
   try {
     const session = await getServerSession()
     if (!session?.user || session.user.role !== "Admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Only admins can delete library items." }, { status: 403 })
     }
 
     const { id } = await params
@@ -25,7 +25,7 @@ export async function DELETE(
 
     // Delete file
     try {
-      const filePath = join(process.cwd(), "public", item.filePath)
+      const filePath = join(process.cwd(), "public", "content", item.filePath)
       await unlink(filePath)
     } catch (error) {
       console.error("Error deleting file:", error)

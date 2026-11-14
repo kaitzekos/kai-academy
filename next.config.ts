@@ -2,10 +2,6 @@ import type { NextConfig } from "next"
 import path from "path"
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  images: {
-    domains: [],
-  },
   webpack: (config, { isServer }) => {
     // Fix Prisma client resolution
     if (!isServer) {
@@ -17,6 +13,22 @@ const nextConfig: NextConfig = {
     return config
   },
   turbopack: {}, // Silence Turbopack warning when using webpack config
+  async redirects() {
+    // Old KaiMath addresses keep working.
+    return [
+      { source: "/resources", destination: "/library", permanent: true },
+      { source: "/resources/training-modules", destination: "/library?type=TrainingModule", permanent: true },
+      { source: "/resources/books", destination: "/library?type=Book", permanent: true },
+      { source: "/resources/workbooks", destination: "/library?type=Workbook", permanent: true },
+      { source: "/resources/lab-manuals", destination: "/library?type=LabManual", permanent: true },
+      { source: "/resources/:path*", destination: "/library", permanent: true },
+      { source: "/games", destination: "/learn", permanent: true },
+      { source: "/games/:path*", destination: "/learn", permanent: true },
+      { source: "/dashboard/games", destination: "/dashboard", permanent: true },
+      { source: "/admin/games", destination: "/admin/lessons", permanent: true },
+      { source: "/admin/content", destination: "/admin/library", permanent: true },
+    ]
+  },
 }
 
 export default nextConfig

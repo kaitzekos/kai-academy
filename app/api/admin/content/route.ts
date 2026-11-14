@@ -1,62 +1,66 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getServerSession } from "@/lib/auth-server"
-import { prisma } from "@/lib/db"
 import { writeFile, mkdir } from "fs/promises"
 import { join } from "path"
+import type { ContentType, PublicationType } from "@prisma/client"
+import { getServerSession } from "@/lib/auth-server"
+import { prisma } from "@/lib/db"
+import { slugify } from "@/lib/lesson-format"
 
+const TYPES: ContentType[] = ["TrainingModule", "Book", "Workbook", "LabManual"]
+const PUBLICATIONS: PublicationType[] = ["Local", "National", "International"]
+const MAX_BYTES = 50 * 1024 * 1024
+
+/** Upload a library PDF. Files live under public/content/<type>/ and filePath is stored relative to public/content. */
 export async function POST(request: NextRequest) {
+  const session = await getServerSession()
+  if (session?.user?.role !== "Admin") {
+    return NextResponse.json({ error: "Only admins can add library items." }, { status: 403 })
+  }
+
   try {
-    const session = await getServerSession()
-    if (!session?.user || session.user.role !== "Admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    const fd = await request.formData()
+    const get = (k: string) => String(fd.get(k) ?? "").trim()
+    const title = get("title")
+    const type = get("type") as ContentType
+    const publicationType = get("publicationType") as PublicationType
+    const file = fd.get("file")
+
+    if (!title) return NextResponse.json({ error: "Give the item a title." }, { status: 400 })
+    if (!TYPES.includes(type)) return NextResponse.json({ error: "Choose a type." }, { status: 400 })
+    if (!PUBLICATIONS.includes(publicationType)) return NextResponse.json({ error: "Choose a publication type." }, { status: 400 })
+    if (publicationType === "National" && !get("isbn")) return NextResponse.json({ error: "National publications need an ISBN." }, { status: 400 })
+    if (publicationType === "International" && !get("copyright")) return NextResponse.json({ error: "International publications need a copyright line." }, { status: 400 })
+    if (!(file instanceof File) || file.size === 0) return NextResponse.json({ error: "Choose a PDF file to upload." }, { status: 400 })
+    if (file.size > MAX_BYTES) return NextResponse.json({ error: "That file is larger than 50 MB." }, { status: 400 })
+
+    const bytes = Buffer.from(await file.arrayBuffer())
+    if (bytes.subarray(0, 5).toString() !== "%PDF-") {
+      return NextResponse.json({ error: "That file isn’t a PDF. Only PDF files can be uploaded." }, { status: 400 })
     }
 
-    const formData = await request.formData()
-    const title = formData.get("title") as string
-    const description = formData.get("description") as string
-    const type = formData.get("type") as string
-    const gradeLevel = formData.get("gradeLevel") as string
-    const publicationType = formData.get("publicationType") as string
-    const isbn = formData.get("isbn") as string | null
-    const copyright = formData.get("copyright") as string | null
-    const file = formData.get("file") as File
+    const dir = slugify(type)
+    const base = slugify(file.name.replace(/\.pdf$/i, "")) || "file"
+    const fileName = `${Date.now()}-${base}.pdf`
+    await mkdir(join(process.cwd(), "public", "content", dir), { recursive: true })
+    await writeFile(join(process.cwd(), "public", "content", dir, fileName), bytes)
 
-    if (!file) {
-      return NextResponse.json({ error: "File is required" }, { status: 400 })
-    }
-
-    // Create content directory if it doesn't exist
-    const contentDir = join(process.cwd(), "public", "content", type.toLowerCase())
-    await mkdir(contentDir, { recursive: true })
-
-    // Save file
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
-    const fileName = `${Date.now()}-${file.name}`
-    const filePath = join(contentDir, fileName)
-    await writeFile(filePath, buffer)
-
-    // Create database record
-    const contentItem = await prisma.contentItem.create({
+    const courseId = get("courseId")
+    const item = await prisma.contentItem.create({
       data: {
         title,
-        description: description || null,
-        type: type as any,
-        gradeLevel: gradeLevel || null,
-        publicationType: publicationType as any,
-        filePath: `content/${type.toLowerCase()}/${fileName}`,
-        isbn: isbn || null,
-        copyright: copyright || null,
+        description: get("description") || null,
+        type,
+        gradeLevel: get("gradeLevel") || null,
+        publicationType,
+        filePath: `${dir}/${fileName}`,
+        isbn: get("isbn") || null,
+        copyright: get("copyright") || null,
+        courseId: courseId || null,
       },
     })
-
-    return NextResponse.json(contentItem, { status: 201 })
+    return NextResponse.json(item, { status: 201 })
   } catch (error) {
     console.error("Error creating content:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "The upload failed on our side. Please try again." }, { status: 500 })
   }
 }
-
