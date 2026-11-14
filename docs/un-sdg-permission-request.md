@@ -35,11 +35,10 @@ How the site keeps the two apart today:
 > its running costs; nothing is sold. We are writing to confirm that this informational use is
 > acceptable, or to request permission if it is needed.
 >
-> Contact: (name, email address and country to be added)
+> Contact: Gerald Jay Hatad, dpo@hatadx.com, Belgium
 
 ## Before sending
 
-- Add the public contact email address once it exists.
 - Add the web address once the site is online.
 - Read the current guidelines linked from
   <https://www.un.org/sustainabledevelopment/news/communications-material/> for the rules on icon

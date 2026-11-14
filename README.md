@@ -121,8 +121,8 @@ data. The interface targets **WCAG 2.2 AA** and is checked with axe-core.
 
 ```bash
 # 1. Get the code
-git clone https://github.com/kaitzekos/kaimath.git
-cd kaimath
+git clone https://github.com/kaitzekos/kai-academy.git
+cd kai-academy
 
 # 2. Install the building blocks
 npm install
@@ -356,8 +356,8 @@ Kai Academy is young. What exists today, and what does not:
 - [x] The full lesson experience, authoring, review and progress
 - [x] Sample lessons that show the range, each labelled as a sample
 - [ ] **Kai's own lessons.** Mathematics, engineering basics and special education come first
-- [ ] **It is not online yet.** The hosting, the public contact address and the privacy
-      contact must be added before launch
+- [ ] **It is not online yet.** Hosting must be chosen, and the Privacy page must then say
+      where data is stored
 - [ ] **Contributions of money are not open.** The Support page says so
 - [ ] **Durable file storage.** Library uploads are saved to local disk, which serverless hosts do not keep
 - [ ] **An independent accessibility audit** and testing with screen readers
