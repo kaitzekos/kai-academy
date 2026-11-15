@@ -41,11 +41,19 @@ export const authConfig = {
   callbacks: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async jwt({ token, user }: any) {
+      // At sign-in, remember who this is.
       if (user) {
         token.id = user.id
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        token.role = (user as any).role
+        token.role = user.role
+        return token
       }
+      // On every later check, read the role again from the database. A token is only a
+      // reminder of who signed in: if an admin changes someone's role or deletes the
+      // account, that takes effect at once instead of when the token expires.
+      if (!token.id) return null
+      const current = await prisma.user.findUnique({ where: { id: token.id }, select: { role: true } })
+      if (!current) return null // the account is gone: sign them out
+      token.role = current.role
       return token
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
