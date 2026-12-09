@@ -1,4 +1,5 @@
 import { BRAND } from "@/lib/brand"
+import { cn } from "@/lib/utils"
 
 /** The mark: a small board on its wooden ledge with a K chalked on it. */
 export function LogoMark({ className }: { className?: string }) {
@@ -11,11 +12,12 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-export function Logo() {
+/** nameClassName lets a tight header fold the name away and keep only the mark. */
+export function Logo({ nameClassName }: { nameClassName?: string }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark className="size-9 shrink-0 sm:size-10" />
-      <span className="whitespace-nowrap font-display text-2xl font-bold leading-none sm:text-3xl">{BRAND.name}</span>
+      <span className={cn("whitespace-nowrap font-display text-2xl font-bold leading-none sm:text-3xl", nameClassName)}>{BRAND.name}</span>
     </span>
   )
 }

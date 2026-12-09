@@ -3,6 +3,7 @@ import { Andika, Playpen_Sans } from "next/font/google"
 import "./globals.css"
 import { Header } from "@/components/layout/Header"
 import { Footer } from "@/components/layout/Footer"
+import { Dock } from "@/components/layout/Dock"
 import { SessionProvider } from "@/components/providers/SessionProvider"
 import { COMFORT_BOOT } from "@/lib/comfort"
 import { ChalkDefs } from "@/components/chalk/marks"
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {children}
           </main>
           <Footer />
+          <Dock />
         </SessionProvider>
       </body>
     </html>

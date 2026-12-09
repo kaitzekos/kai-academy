@@ -35,7 +35,7 @@ function NavLink({ href, label, onClick }: { href: string; label: string; onClic
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex min-h-11 items-center border-b-4 px-1 text-lg no-underline transition-colors duration-[var(--dur-fast)]",
+        "inline-flex min-h-11 items-center whitespace-nowrap border-b-4 px-1 text-lg no-underline transition-colors duration-[var(--dur-fast)]",
         active ? "border-chalk-yellow font-bold text-chalk-yellow" : "border-transparent text-chalk hover:border-chalk-line"
       )}
     >
@@ -53,6 +53,7 @@ export function Header() {
   const setOpen = (next: boolean | ((o: boolean) => boolean)) =>
     setOpenOn((typeof next === "function" ? next(open) : next) ? pathname : null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -62,8 +63,16 @@ export function Header() {
         buttonRef.current?.focus()
       }
     }
+    // A tap anywhere outside the header closes the menu, as people expect on phones.
+    const onPointer = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setOpen(false)
+    }
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener("pointerdown", onPointer)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("pointerdown", onPointer)
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -105,28 +114,33 @@ export function Header() {
   )
 
   return (
-    <header className="relative z-40">
+    // The header is a size container: the full row of links shows only when it really fits.
+    // Its threshold is in rem, so it follows the Comfort text size (Large and Largest fold
+    // into the menu sooner) instead of a fixed screen width where the links would collide.
+    <header ref={headerRef} className="@container/header relative z-40">
       <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-6 px-4 py-4 sm:px-8 lg:px-16">
-        <Link href="/" className="text-chalk no-underline" aria-label={`${BRAND.name} home`}>
-          <Logo />
+        <Link href="/" className="shrink-0 text-chalk no-underline" aria-label={`${BRAND.name} home`}>
+          {/* The link is still named by its aria-label when the name folds away. */}
+          <Logo nameClassName="@max-[23rem]/header:sr-only" />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-7 @min-[80rem]/header:flex">
           {NAV.map((n) => <NavLink key={n.href} {...n} />)}
         </nav>
-        <div className="flex items-center gap-3 md:gap-5">
-          <div className="hidden items-center gap-5 md:flex">{account}</div>
+        <div className="flex shrink-0 items-center gap-3 @min-[80rem]/header:gap-5">
+          <div className="hidden items-center gap-5 @min-[80rem]/header:flex">{account}</div>
           <ComfortMenu />
           <button
             ref={buttonRef}
             type="button"
-            className="grid size-11 place-items-center rounded-md border-2 border-chalk/60 md:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2 border-chalk/60 px-2.5 font-bold text-chalk hover:bg-chalk/10 @min-[80rem]/header:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((o) => !o)}
           >
             {open ? <X aria-hidden /> : <Menu aria-hidden />}
-            <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
+            {/* Named in words, not just three lines, where there is room for it. */}
+            <span className="max-sm:sr-only">Menu</span>
           </button>
         </div>
       </div>
@@ -134,12 +148,14 @@ export function Header() {
       <div
         id="mobile-menu"
         hidden={!open}
-        className="absolute inset-x-0 top-full border-y-2 border-dashed border-chalk-line bg-slate px-4 pb-6 pt-2 md:hidden"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto max-md:max-h-[calc(100dvh-11rem)] overscroll-contain border-y-2 border-dashed border-chalk-line bg-slate @min-[80rem]/header:hidden"
       >
-        <nav aria-label="Main" className="flex flex-col gap-1">
-          {NAV.map((n) => <NavLink key={n.href} {...n} />)}
-        </nav>
-        <div className="mt-4 flex flex-wrap items-center gap-4 border-t-2 border-dashed border-chalk-line pt-4">{account}</div>
+        <div className="mx-auto max-w-[90rem] px-4 pb-6 pt-2 sm:px-8 lg:px-16">
+          <nav aria-label="Main" className="flex flex-col items-start gap-1">
+            {NAV.map((n) => <NavLink key={n.href} {...n} />)}
+          </nav>
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t-2 border-dashed border-chalk-line pt-4">{account}</div>
+        </div>
       </div>
     </header>
   )
