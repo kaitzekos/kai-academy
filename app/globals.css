@@ -216,20 +216,16 @@
   .chalk-draw > :nth-child(2) { animation-delay: 160ms; }
 }
 
-/* ── The dock: phones only ───────────────────────────────────────────────────
-   The one piece that floats over the board, so it is the one piece made of glass.
+/* ── Glass pills: the phone dock and the lesson's part switch ────────────────
+   The only pieces that float over the board, so the only pieces made of glass.
    The tint is heavy on purpose: chalk text keeps at least 7:1 even with white
    paper behind it. Without blur support, or when the reader asks for less
    transparency, it is plain solid board. */
 @layer components {
-  .dock {
-    position: fixed;
-    z-index: 50;
-    left: max(0.75rem, env(safe-area-inset-left));
-    right: max(0.75rem, env(safe-area-inset-right));
-    bottom: max(0.75rem, env(safe-area-inset-bottom));
-    margin-inline: auto;
+  .glass-pill {
+    width: 100%;
     max-width: 30rem;
+    margin-inline: auto;
     padding: 0.375rem;
     border-radius: 999px;
     border: 2px solid color-mix(in srgb, var(--chalk) 32%, transparent);
@@ -237,7 +233,7 @@
     color: var(--chalk);
   }
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .dock {
+    .glass-pill {
       background: color-mix(in srgb, var(--slate-deep) 84%, transparent);
       -webkit-backdrop-filter: blur(20px) saturate(1.5);
       backdrop-filter: blur(20px) saturate(1.5);
@@ -245,13 +241,13 @@
       box-shadow: inset 0 1px 0 color-mix(in srgb, var(--chalk) 14%, transparent);
     }
   }
-  .dock ul {
+  .glass-pill-row {
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
     gap: 0.25rem;
   }
-  .dock-link {
+  .pill-link {
     display: flex;
     min-height: 3.5rem;
     flex-direction: column;
@@ -268,21 +264,31 @@
     transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
     -webkit-tap-highlight-color: transparent;
   }
-  .dock-link svg { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
-  .dock-link:active { background: color-mix(in srgb, var(--chalk) 14%, transparent); }
-  .dock-link[aria-current="page"] {
+  .pill-link svg { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
+  .pill-link:active { background: color-mix(in srgb, var(--chalk) 14%, transparent); }
+  .pill-link:is([aria-current="page"], [aria-pressed="true"]) {
     color: var(--chalk-yellow);
     font-weight: 700;
     background: color-mix(in srgb, var(--chalk) 11%, transparent);
   }
-  .dock-link:focus-visible { border-radius: 999px; outline-offset: 1px; }
+  .pill-link:focus-visible { border-radius: 999px; outline-offset: 1px; }
   @media (hover: hover) {
-    .dock-link:hover { background: color-mix(in srgb, var(--chalk) 8%, transparent); }
+    .pill-link:hover { background: color-mix(in srgb, var(--chalk) 8%, transparent); }
+  }
+
+  /* Phones: the dock floats at the bottom of every page except a lesson. */
+  .dock {
+    position: fixed;
+    z-index: 50;
+    left: max(0.75rem, env(safe-area-inset-left));
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    width: auto;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .dock { background: var(--slate-deep) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .glass-pill { background: var(--slate-deep) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 }
 
 /* Room under the page so the dock never covers the last line or a focused link (WCAG 2.4.11). */
@@ -290,7 +296,7 @@
   html { scroll-padding-bottom: 6.5rem; }
   body:not(:has([data-lesson-workspace])) > footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
-/* A lesson keeps the whole screen; its own switch moves between its parts. */
+/* A lesson keeps the whole screen; its own pill moves between its parts. */
 body:has([data-lesson-workspace]) .dock { display: none; }
 
 @keyframes chalk-draw {
@@ -377,8 +383,8 @@ body:has([data-lesson-workspace]) .dock { display: none; }
 
 @media (forced-colors: active) {
   .board-frame, .paper { border: 2px solid CanvasText; }
-  .dock { background: Canvas; border-color: CanvasText; backdrop-filter: none; }
-  .dock-link[aria-current="page"] { outline: 2px solid Highlight; }
+  .glass-pill { background: Canvas; border-color: CanvasText; backdrop-filter: none; }
+  .pill-link:is([aria-current="page"], [aria-pressed="true"]) { outline: 2px solid Highlight; }
   .chalk-stick { forced-color-adjust: none; }
 }
 

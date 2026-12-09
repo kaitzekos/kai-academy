@@ -66,6 +66,8 @@ next-env.d.ts
 # uploaded content (user files stay local; keep the folder itself)
 /public/content/*
 !/public/content/.gitkeep
+# sample files the seed points to (uploads go to their own folders)
+!/public/content/samples/
 
 # logs
 logs

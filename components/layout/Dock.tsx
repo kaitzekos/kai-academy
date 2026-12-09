@@ -19,13 +19,13 @@ const ITEMS = [
 export function Dock() {
   const pathname = usePathname()
   return (
-    <nav aria-label="Shortcuts" className="dock md:hidden">
-      <ul>
+    <nav aria-label="Shortcuts" className="dock glass-pill md:hidden">
+      <ul className="glass-pill-row">
         {ITEMS.map(({ href, label, Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
           return (
             <li key={href}>
-              <Link href={href} aria-current={active ? "page" : undefined} className="dock-link">
+              <Link href={href} aria-current={active ? "page" : undefined} className="pill-link">
                 <Icon aria-hidden strokeWidth={active ? 2.5 : 2} />
                 <span>{label}</span>
               </Link>

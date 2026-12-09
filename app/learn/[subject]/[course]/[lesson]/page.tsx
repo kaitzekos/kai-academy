@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { access } from "fs/promises"
+import { join } from "path"
 import { ArrowLeft } from "lucide-react"
 import { prisma } from "@/lib/db"
 import { LessonPlayer } from "@/components/lesson/LessonPlayer"
@@ -50,13 +52,23 @@ export default async function LessonPage({ params }: Props) {
     select: { slug: true },
   })
 
+  // Like the library: a resource whose file is not uploaded yet is listed without a broken link.
+  const resources = await Promise.all(
+    course.resources.map(async (r) => ({
+      id: r.id,
+      title: r.title,
+      type: TYPE_LABEL[r.type] ?? r.type,
+      hasFile: await access(join(process.cwd(), "public", "content", r.filePath)).then(() => true, () => false),
+    }))
+  )
+
   return (
     <div data-lesson-workspace className="mx-auto flex w-full max-w-[100rem] flex-col px-4 sm:px-8 lg:px-12">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b-2 border-dashed border-chalk-line pb-3">
         <Link href={base} className="inline-flex min-h-11 items-center gap-2 text-chalk-dim hover:text-chalk">
           <ArrowLeft aria-hidden className="size-5" /> {course.title}
         </Link>
-        <h1 className="min-w-0 flex-1 basis-80 text-2xl sm:text-3xl">
+        <h1 className="min-w-0 flex-1 basis-80 text-xl sm:text-2xl lg:text-3xl">
           <span className="tabular text-chalk-dim">{lesson.number}.</span> {lesson.title}
         </h1>
         <p className="flex flex-wrap items-center gap-x-3 max-md:hidden">
@@ -81,7 +93,7 @@ export default async function LessonPage({ params }: Props) {
           notes: lesson.notes,
           activity: parseActivity(lesson.activity),
         }}
-        resources={course.resources.map((r) => ({ id: r.id, title: r.title, type: TYPE_LABEL[r.type] ?? r.type }))}
+        resources={resources}
         nextHref={next ? `${base}/${next.slug}` : undefined}
       />
     </div>

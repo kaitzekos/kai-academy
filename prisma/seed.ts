@@ -17,9 +17,13 @@ type LessonSeed = {
   summary: string
   durationMinutes: number
   slides: { title: string; body: string }[]
-  transcript: string[] // one paragraph per slide
+  /** One paragraph per slide. A video lesson gives each paragraph its start time in seconds. */
+  transcript: (string | { start: number; text: string })[]
   notes: string
   activity: Prisma.InputJsonValue
+  /** A recorded lecture, with WebVTT captions. Files live in public/lessons/<slug>/. */
+  videoUrl?: string
+  captionsUrl?: string
 }
 
 type CourseSeed = { slug: string; title: string; summary: string; level: Level; lessons: LessonSeed[] }
@@ -113,6 +117,44 @@ const SUBJECTS: SubjectSeed[] = [
                 { prompt: "Which is a common denominator for 1/2 and 1/3?", options: ["5", "6", "2", "3"], answer: 1, explain: "6 is a multiple of both 2 and 3." },
                 { prompt: "1/2 + 1/3 = ?", options: ["2/5", "5/6", "1/6", "2/6"], answer: 1, explain: "1/2 = 3/6 and 1/3 = 2/6, so 3/6 + 2/6 = 5/6." },
                 { prompt: "3/4 − 1/4 = ?", options: ["1/2", "1", "1/4", "2/8"], answer: 0, explain: "3/4 − 1/4 = 2/4, which simplifies to 1/2." },
+              ],
+            },
+          },
+          {
+            // A sample video lesson: the video, captions and worksheet are made for Kai Academy
+            // (computer-voice narration, to be replaced by Kai's own recording).
+            slug: "equivalent-fractions",
+            number: 2,
+            title: "Equivalent fractions (video lesson)",
+            summary: "Different names for the same amount, and how to find them.",
+            durationMinutes: 8,
+            videoUrl: "/lessons/equivalent-fractions/lesson.mp4",
+            captionsUrl: "/lessons/equivalent-fractions/captions.vtt",
+            slides: [
+              { title: "Same amount, different names", body: "A bar cut in 2 with 1 shaded shows 1/2.\nThe same bar cut in 4 with 2 shaded shows 2/4.\n1/2 = 2/4" },
+              { title: "Cut every piece again", body: "1/2 = 2/4 = 3/6 = 4/8\nMore pieces, each one smaller. The shaded amount never changes." },
+              { title: "Multiply the top and the bottom by the same number", body: "1/2 × 3 on top and bottom = 3/6\n2/3 × 2 on top and bottom = 4/6" },
+              { title: "Divide to simplify", body: "6/8 ÷ 2 on top and bottom = 3/4\nFewer, bigger pieces. Same amount." },
+              { title: "Remember", body: "Equivalent fractions show the same amount.\nMultiply or divide the top and the bottom by the same number.\nNever add the same number to both: 1/2 is not 2/3." },
+            ],
+            transcript: [
+              { start: 0, text: "Hello! Today we are learning about equivalent fractions. Here is a bar cut into two equal pieces, with one piece shaded. That is one half. Here is the same bar cut into four equal pieces, with two shaded. That is two quarters. Look closely. The shaded part is exactly the same size. One half and two quarters are equivalent fractions: the same amount, with different names." },
+              { start: 35.1, text: "Here is a way to make an equivalent fraction. Start with one half, and cut every piece into two. Now there are four pieces, and two are shaded: two quarters. Cut every piece into three instead, and you get three sixths. Cut every piece into four, and you get four eighths. There are more pieces, and each one is smaller, but the shaded amount never changes." },
+              { start: 66.8, text: "Cutting every piece into three is the same as multiplying the top and the bottom by three. One times three is three. Two times three is six. So one half equals three sixths. Now try two thirds. Multiply the top and the bottom by two, and you get four sixths. The rule is simple. Whatever you do to the bottom, do to the top." },
+              { start: 96.9, text: "We can go the other way too. Look at six eighths. Both six and eight can be divided by two. Six divided by two is three. Eight divided by two is four. So six eighths is the same as three quarters. Fewer, bigger pieces, and the same amount. This is called simplifying." },
+              { start: 124.1, text: "Let's remember. Equivalent fractions show the same amount. To make one, multiply or divide the top and the bottom by the same number. But never add the same number to both. One half is not the same as two thirds. Now try the activity, and open the notes if you need them." },
+            ],
+            notes:
+              "Equivalent fractions are different names for the same amount, like 1/2 and 2/4.\nTo find one, multiply the top and the bottom by the same number: 1/2 = 3/6 (× 3).\nTo simplify, divide the top and the bottom by the same number: 6/8 = 3/4 (÷ 2).\nNever add the same number to the top and the bottom: 1/2 and 2/3 are not equal.\nCheck with a picture: if the shaded parts are the same size, the fractions are equivalent.",
+            activity: {
+              type: "choice",
+              title: "Same amount?",
+              questions: [
+                { prompt: "Which fraction is the same as 1/2?", options: ["2/3", "3/6", "1/4", "2/2"], answer: 1, explain: "Multiply the top and the bottom of 1/2 by 3: 3/6." },
+                { prompt: "2/3 is the same as how many sixths?", options: ["3", "4", "5", "6"], answer: 1, explain: "2/3 × 2 on top and bottom = 4/6." },
+                { prompt: "Simplify 6/8.", options: ["3/4", "2/3", "6/4", "1/2"], answer: 0, explain: "Divide the top and the bottom by 2: 3/4." },
+                { prompt: "Which pair is NOT equivalent?", options: ["1/2 and 4/8", "2/5 and 4/10", "1/3 and 2/4", "3/4 and 6/8"], answer: 2, explain: "1/3 × 2 = 2/6, not 2/4. The others all multiply by the same number." },
+                { prompt: "To turn 3/5 into tenths, multiply the top and the bottom by…", options: ["2", "5", "10", "3"], answer: 0, explain: "5 × 2 = 10, so 3/5 = 6/10." },
               ],
             },
           },
@@ -287,7 +329,9 @@ async function main() {
           summary: l.summary,
           durationMinutes: l.durationMinutes,
           slides: l.slides,
-          transcript: l.transcript.map((text, slide) => ({ slide, text })),
+          transcript: l.transcript.map((t, slide) => (typeof t === "string" ? { slide, text: t } : { slide, ...t })),
+          videoUrl: l.videoUrl ?? null,
+          captionsUrl: l.captionsUrl ?? null,
           notes: l.notes,
           activity: l.activity,
         }
@@ -326,6 +370,20 @@ async function main() {
     const existing = await prisma.contentItem.findFirst({ where: { title: item.title } })
     if (!existing) await prisma.contentItem.create({ data: { ...item, publicationType: PublicationType.Local } })
   }
+
+  // A real file to download from the video lesson's Resources tab and from the library.
+  const worksheet = {
+    title: "Equivalent fractions practice sheet",
+    description: "Fifteen questions on equivalent fractions, from shading bars to simplifying, with an answer key on page 2. A sample made for Kai Academy.",
+    type: ContentType.Workbook,
+    gradeLevel: "4-6",
+    filePath: "samples/equivalent-fractions-practice.pdf",
+    courseId: fractions?.id,
+    publicationType: PublicationType.Local,
+  }
+  const sheet = await prisma.contentItem.findFirst({ where: { title: worksheet.title } })
+  if (sheet) await prisma.contentItem.update({ where: { id: sheet.id }, data: worksheet })
+  else await prisma.contentItem.create({ data: worksheet })
 
   // Optional first admin, only when both variables are set in .env.
   const email = process.env.SEED_ADMIN_EMAIL

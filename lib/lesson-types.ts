@@ -1,7 +1,8 @@
 /** Shapes stored in the Lesson JSON columns. Parsed defensively because admins edit them. */
 
 export type Slide = { title: string; body: string }
-export type TranscriptLine = { slide: number; text: string }
+/** `start` (seconds) ties a line to a moment in the lecture video, so it can be jumped to. */
+export type TranscriptLine = { slide: number; text: string; start?: number }
 
 export type ChoiceQuestion = {
   prompt: string
@@ -54,7 +55,8 @@ export function parseSlides(v: unknown): Slide[] {
 export function parseTranscript(v: unknown): TranscriptLine[] {
   return asArray(v).map((t) => {
     const o = (t ?? {}) as Record<string, unknown>
-    return { slide: typeof o.slide === "number" ? o.slide : 0, text: asString(o.text) }
+    const start = typeof o.start === "number" && o.start >= 0 ? o.start : undefined
+    return { slide: typeof o.slide === "number" ? o.slide : 0, text: asString(o.text), ...(start !== undefined && { start }) }
   })
 }
 

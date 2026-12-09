@@ -5,6 +5,7 @@ import type { Activity, Slide } from "./lesson-types"
  *
  * Slides: blocks separated by a line containing only ---. First line is the title.
  * Transcript: paragraphs separated by a blank line; paragraph N goes with slide N.
+ *     A paragraph may start with a video time, "[1:05] Now try…", so learners can jump there.
  * Choice questions:
  *     Q: ½ + ¼ = ?
  *     - ⅓
@@ -29,8 +30,14 @@ export function textToSlides(text: string): Slide[] {
     })
 }
 
-export function transcriptToText(lines: { slide: number; text: string }[]) {
-  return lines.map((l) => l.text).join("\n\n")
+/** 65 → "1:05" */
+export function formatTime(seconds: number) {
+  const s = Math.floor(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+}
+
+export function transcriptToText(lines: { slide: number; text: string; start?: number }[]) {
+  return lines.map((l) => (l.start !== undefined ? `[${formatTime(l.start)}] ${l.text}` : l.text)).join("\n\n")
 }
 
 export function textToTranscript(text: string) {
@@ -38,7 +45,11 @@ export function textToTranscript(text: string) {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p, slide) => ({ slide, text: p.replace(/\s*\n\s*/g, " ") }))
+    .map((p, slide) => {
+      const line = p.replace(/\s*\n\s*/g, " ")
+      const m = line.match(/^\[(\d+):([0-5]\d)\]\s*/)
+      return m ? { slide, start: Number(m[1]) * 60 + Number(m[2]), text: line.slice(m[0].length) } : { slide, text: line }
+    })
 }
 
 export function activityToText(activity: Activity | null): string {

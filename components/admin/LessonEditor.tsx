@@ -98,7 +98,7 @@ export function LessonEditor({ draft, courses, canPublish }: { draft: LessonDraf
         <div>
           <Label htmlFor="transcript">What you say (transcript)</Label>
           <Textarea id="transcript" name="transcript" rows={9} defaultValue={draft.transcript} aria-describedby="transcript-hint" />
-          <Hint id="transcript-hint">One paragraph per slide, separated by a blank line.</Hint>
+          <Hint id="transcript-hint">One paragraph per slide, separated by a blank line. For a video, start a paragraph with its time, like [1:05], so learners can jump there.</Hint>
         </div>
         <div>
           <Label htmlFor="notes">Notes</Label>
