@@ -64,8 +64,12 @@ export function Header() {
       }
     }
     // A tap anywhere outside the header closes the menu, as people expect on phones.
+    // The account and Comfort pop-ups open from inside the header but are drawn outside it,
+    // so a tap on them must not close the menu: that would cancel the tap (Sign out did nothing).
     const onPointer = (e: PointerEvent) => {
-      if (!headerRef.current?.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Element
+      if (headerRef.current?.contains(target) || target.closest?.('[data-slot="dropdown-menu-content"]')) return
+      setOpen(false)
     }
     window.addEventListener("keydown", onKey)
     window.addEventListener("pointerdown", onPointer)
