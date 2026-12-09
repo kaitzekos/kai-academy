@@ -32,7 +32,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: l?.title ?? "Lesson", description: l?.summary ?? undefined }
 }
 
-const TYPE_LABEL: Record<string, string> = { TrainingModule: "Training module", Book: "Book", Workbook: "Workbook", LabManual: "Lab manual" }
 const tag = "rounded border-2 px-2 text-base"
 
 /**
@@ -57,7 +56,7 @@ export default async function LessonPage({ params }: Props) {
     course.resources.map(async (r) => ({
       id: r.id,
       title: r.title,
-      type: TYPE_LABEL[r.type] ?? r.type,
+      type: r.type,
       hasFile: await access(join(process.cwd(), "public", "content", r.filePath)).then(() => true, () => false),
     }))
   )
@@ -95,6 +94,8 @@ export default async function LessonPage({ params }: Props) {
         }}
         resources={resources}
         nextHref={next ? `${base}/${next.slug}` : undefined}
+        context={`${course.subject.name} · ${course.title} · ${levelInfo(course.level).long}`}
+        filesBase={`/api/lessons/${lesson.id}`}
       />
     </div>
   )

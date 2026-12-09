@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
     return config
   },
   turbopack: {}, // Silence Turbopack warning when using webpack config
+  // Lesson files (slides, notes, transcript) are made on request in the site's own fonts.
+  outputFileTracingIncludes: { "/api/lessons/[id]/[file]": ["./assets/fonts/*.ttf"] },
+  serverExternalPackages: ["pptxgenjs"],
   async redirects() {
     // Old KaiMath addresses keep working.
     return [

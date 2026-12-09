@@ -1,15 +1,18 @@
 "use client"
 
 import { useRef, useState, useSyncExternalStore, type RefObject } from "react"
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, FileText, Presentation, Printer, Puzzle } from "lucide-react"
+import { createPortal } from "react-dom"
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, FileText, Play, Presentation, Printer, Puzzle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ActivityRunner } from "@/components/activities/ActivityRunner"
 import { MathText } from "@/components/chalk/MathText"
+import { BRAND } from "@/lib/brand"
 import { formatTime } from "@/lib/lesson-format"
 import type { Activity, Slide, TranscriptLine } from "@/lib/lesson-types"
 import { cn } from "@/lib/utils"
 
 type Resource = { id: string; title: string; type: string; hasFile: boolean }
+const TYPE_LABEL: Record<string, string> = { TrainingModule: "Training module", Book: "Book", Workbook: "Workbook", LabManual: "Lab manual" }
 type View = "lecture" | "activity" | "materials"
 type Material = "transcript" | "notes" | "slides" | "resources"
 
@@ -44,6 +47,33 @@ function youtubeId(url: string) {
   return m?.[1] ?? null
 }
 
+/**
+ * A sideways swipe with a finger or pen: left for the next slide, right for the one before.
+ * Mostly-vertical moves are left to the page so the pane still scrolls. The Back and Next
+ * buttons stay, so nothing depends on the gesture (WCAG 2.5.1).
+ */
+function useSwipe(onNext: () => void, onBack: () => void) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      start.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const s = start.current
+      start.current = null
+      if (!s) return
+      const dx = e.clientX - s.x
+      const dy = e.clientY - s.y
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+      if (dx < 0) onNext()
+      else onBack()
+    },
+    onPointerCancel: () => {
+      start.current = null
+    },
+  }
+}
+
 function Lecture({
   title,
   videoUrl,
@@ -54,6 +84,7 @@ function Lecture({
   transcript,
   slide,
   setSlide,
+  direction,
   onDone,
   transcriptOpen,
   nowSaying,
@@ -67,12 +98,19 @@ function Lecture({
   transcript: TranscriptLine[]
   slide: number
   setSlide: (n: number) => void
+  /** Which way the last slide change went, so the new slide slides in from that side. */
+  direction: -1 | 0 | 1
   /** Small screens only: after the talk, go to the activity. */
   onDone: () => void
   transcriptOpen: boolean
   /** A recorded lecture's transcript paragraph for the current moment. */
   nowSaying?: string
 }) {
+  const swipe = useSwipe(
+    () => setSlide(slide + 1),
+    () => setSlide(slide - 1)
+  )
+
   if (videoUrl) {
     const yt = youtubeId(videoUrl)
     return (
@@ -125,8 +163,10 @@ function Lecture({
 
   const current = slides[slide]
   const said = transcript.filter((t) => t.slide === slide)
+  const enter = direction === 1 ? "slide-from-right" : direction === -1 ? "slide-from-left" : "chalk-in"
   return (
-    <div className="flex min-h-full flex-col gap-4">
+    // pan-y: the browser keeps vertical scrolling and hands sideways moves to the swipe.
+    <div className="flex min-h-full touch-pan-y flex-col gap-4" {...swipe}>
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-2xl text-chalk-pink">Chalk talk</h2>
         <p className="text-chalk-dim">
@@ -137,7 +177,7 @@ function Lecture({
         Slide {slide + 1} of {slides.length}
       </p>
 
-      <div className="flex flex-1 flex-col gap-3" key={slide} style={{ animation: "chalk-in var(--dur) var(--ease-out)" }}>
+      <div className="flex flex-1 flex-col gap-3" key={slide} style={{ animation: `${enter} var(--dur) var(--ease-out)` }}>
         {/* Sized to the lecture pane, so the board is filled whether the materials are open or closed. */}
         <h3 className="text-[clamp(2rem,min(12cqh,7.5cqw),4.5rem)]"><MathText text={current.title} /></h3>
         <p className="whitespace-pre-line font-display text-[clamp(1.375rem,min(7.5cqh,5cqw),2.5rem)] leading-snug">
@@ -176,10 +216,85 @@ function Lecture({
   )
 }
 
+/** A file to take away, on the paper handout. */
+function DownloadButton({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Button asChild variant="ink">
+      <a href={href} download>
+        <Download aria-hidden /> {children}
+      </a>
+    </Button>
+  )
+}
+
+function DownloadLink({ href, title, detail }: { href: string; title: string; detail: string }) {
+  return (
+    <a href={href} download className="group inline-flex min-h-11 items-start gap-2 py-2 text-lg leading-snug no-underline">
+      <Download aria-hidden className="mt-0.5 size-5 shrink-0" />
+      <span>
+        <span className="font-bold underline group-hover:decoration-2">{title}</span>{" "}
+        <span className="text-ink-dim">({detail})</span>
+      </span>
+    </a>
+  )
+}
+
+function ResourceList({ heading, items }: { heading: string; items: Resource[] }) {
+  const id = `res-${heading.split(" ")[0].toLowerCase()}`
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id} className="text-xl">{heading}</h3>
+      <ul className="mt-1">
+        {items.map((r) => (
+          <li key={r.id}>
+            {r.hasFile ? (
+              <DownloadLink href={`/api/content/download/${r.id}`} title={r.title} detail={`${TYPE_LABEL[r.type] ?? r.type}, PDF`} />
+            ) : (
+              <p className="py-2 pl-7 text-lg leading-snug">
+                <span className="font-bold">{r.title}</span>{" "}
+                <span className="text-ink-dim">({TYPE_LABEL[r.type] ?? r.type}) · File coming soon</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * The notes as a handout: what prints from a lesson page, whether from "Print notes" or the
+ * browser's own Print. It lives straight under <body> so print CSS can show it alone.
+ */
+function NotesHandout({ title, context, notes }: { title: string; context?: string; notes: string }) {
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
+  if (!mounted) return null
+  return createPortal(
+    <article id="print-notes" className="notes-handout" aria-hidden>
+      {context && <p className="notes-handout-context">{context}</p>}
+      <h1>{title}</h1>
+      <h2>Notes</h2>
+      {notes ? (
+        <ul>
+          {notes.split("\n").filter(Boolean).map((line, i) => <li key={i}><MathText text={line} /></li>)}
+        </ul>
+      ) : (
+        <p>No notes for this lesson yet.</p>
+      )}
+      <footer>
+        {BRAND.name} · {typeof window !== "undefined" ? window.location.href.split("#")[0] : ""} · Shared under {BRAND.lessonLicence.name}
+      </footer>
+    </article>,
+    document.body
+  )
+}
+
 export function LessonPlayer({
   lesson,
   resources,
   nextHref,
+  context,
+  filesBase,
 }: {
   lesson: {
     id: string
@@ -193,10 +308,20 @@ export function LessonPlayer({
   }
   resources: Resource[]
   nextHref?: string
+  /** "Mathematics · Fractions · Grades 4 to 6", printed at the top of the notes handout. */
+  context?: string
+  /** Where the lesson's own files are made: `${filesBase}/slides.pptx`, notes.pdf, transcript.pdf. */
+  filesBase: string
 }) {
   const wide = useWide()
   const [slide, setSlideRaw] = useState(0)
-  const setSlide = (n: number) => setSlideRaw(Math.max(0, Math.min(lesson.slides.length - 1, n)))
+  const [direction, setDirection] = useState<-1 | 0 | 1>(0)
+  const setSlide = (n: number) => {
+    const next = Math.max(0, Math.min(lesson.slides.length - 1, n))
+    if (next === slide) return
+    setDirection(next > slide ? 1 : -1)
+    setSlideRaw(next)
+  }
   // Small screens show one part at a time; wide screens show lecture and activity together.
   const [view, setView] = useState<View>("lecture")
   // Which material is open in the dock. The transcript starts open, so the words are always
@@ -221,6 +346,19 @@ export function LessonPlayer({
     setView("lecture")
   }
 
+  // The slide on the board now: the one shown, or in a recorded lecture the one being talked about.
+  const shownSlide = lesson.videoUrl ? (speaking >= 0 ? lesson.transcript[speaking].slide : -1) : slide
+  const slideStart = (i: number) => (timed ? lesson.transcript.find((t) => t.slide === i && t.start !== undefined)?.start : undefined)
+  const has = {
+    slides: lesson.slides.length > 0,
+    notes: lesson.notes.trim().length > 0,
+    transcript: lesson.transcript.length > 0,
+  }
+  // Files that can be downloaded come before ones still on their way.
+  const courseFiles = [...resources].sort((a, b) => Number(b.hasFile) - Number(a.hasFile))
+  const worksheets = courseFiles.filter((r) => r.type === "Workbook")
+  const otherFiles = courseFiles.filter((r) => r.type !== "Workbook")
+
   function showView(next: View) {
     setView(next)
     if (next === "materials") setMaterial((m) => m ?? "transcript")
@@ -230,6 +368,7 @@ export function LessonPlayer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <NotesHandout title={lesson.title} context={context} notes={lesson.notes} />
       <div className={cn("grid min-h-0 flex-1 lg:grid-cols-2", view === "materials" && "max-lg:hidden")}>
         <section
           aria-label="Lecture"
@@ -246,6 +385,7 @@ export function LessonPlayer({
             transcript={lesson.transcript}
             slide={slide}
             setSlide={setSlide}
+            direction={direction}
             onDone={() => showView("activity")}
             transcriptOpen={material === "transcript"}
             nowSaying={speaking >= 0 ? lesson.transcript[speaking].text : undefined}
@@ -298,6 +438,11 @@ export function LessonPlayer({
             {material === "transcript" && (
               <div className="max-w-[70ch] space-y-3 text-lg leading-relaxed">
                 {lesson.transcript.length === 0 && <p className="text-ink-dim">No transcript yet.</p>}
+                {has.transcript && (
+                  <div className="no-print pb-2">
+                    <DownloadButton href={`${filesBase}/transcript.pdf`}>Download transcript (PDF)</DownloadButton>
+                  </div>
+                )}
                 {lesson.transcript.map((t, i) => (
                   <p key={i} className={cn("-mx-3 rounded px-3 py-1 transition-colors duration-[var(--dur)]", i === speaking && "bg-[#fbf0c6]")}>
                     {timed && t.start !== undefined ? (
@@ -338,6 +483,14 @@ export function LessonPlayer({
 
             {material === "notes" && (
               <div className="max-w-[70ch]">
+                {has.notes && (
+                  <div className="no-print mb-5 flex flex-wrap gap-3">
+                    <DownloadButton href={`${filesBase}/notes.pdf`}>Download notes (PDF)</DownloadButton>
+                    <Button variant="ink" onClick={() => window.print()}>
+                      <Printer aria-hidden /> Print notes
+                    </Button>
+                  </div>
+                )}
                 {lesson.notes ? (
                   <ul className="list-disc space-y-2 pl-6 text-lg leading-relaxed">
                     {lesson.notes.split("\n").filter(Boolean).map((line, i) => <li key={i}><MathText text={line} /></li>)}
@@ -345,49 +498,105 @@ export function LessonPlayer({
                 ) : (
                   <p className="text-ink-dim">No notes yet.</p>
                 )}
-                <Button variant="ink" className="no-print mt-5" onClick={() => window.print()}>
-                  <Printer aria-hidden /> Print notes
-                </Button>
               </div>
             )}
 
             {material === "slides" && (
               <>
-                {lesson.slides.length === 0 && <p className="text-ink-dim">No slides for this lesson.</p>}
-                <ol className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {lesson.slides.map((s, i) => (
-                    <li key={i} className="rounded border-2 border-[#cfd6cf] p-4">
-                      <p className="text-sm font-bold text-ink-dim">Slide {i + 1}</p>
-                      <h3 className="mt-1 text-2xl"><MathText text={s.title} /></h3>
-                      <p className="mt-2 whitespace-pre-line"><MathText text={s.body} /></p>
-                    </li>
-                  ))}
+                {!has.slides && <p className="text-ink-dim">No slides for this lesson.</p>}
+                {has.slides && (
+                  <div className="no-print mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <DownloadButton href={`${filesBase}/slides.pptx`}>Download slides (PowerPoint)</DownloadButton>
+                    <p className="text-ink-dim">What to say is in the notes under each slide.</p>
+                  </div>
+                )}
+                {/* Each slide as a small board, drawn like the lecture and the video. */}
+                <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-5">
+                  {lesson.slides.map((s, i) => {
+                    const start = slideStart(i)
+                    const canGo = !lesson.videoUrl || start !== undefined
+                    const now = i === shownSlide
+                    const face = (
+                      <>
+                        <span className="flex flex-1 flex-col gap-[0.4em] px-[6cqw] pb-[4cqw] pt-[5cqw] text-left">
+                          <span className="font-display text-[clamp(1.0625rem,7.5cqw,1.75rem)] font-bold leading-tight">
+                            <MathText text={s.title} />
+                          </span>
+                          <span className="whitespace-pre-line font-display text-[clamp(0.875rem,5cqw,1.25rem)] leading-snug">
+                            <MathText text={s.body} />
+                          </span>
+                        </span>
+                        <span className="ledge flex min-h-9 items-center justify-between gap-2 border-t-[3px]! px-[6cqw] text-sm font-bold">
+                          <span>
+                            Slide <span className="tabular">{i + 1}</span> of <span className="tabular">{lesson.slides.length}</span>
+                            {now && <span className="font-normal"> · {lesson.videoUrl ? "being taught now" : "on the board"}</span>}
+                          </span>
+                          {start !== undefined && (
+                            <span className="tabular inline-flex items-center gap-1">
+                              <Play aria-hidden className="size-3.5 fill-current" /> {formatTime(start)}
+                            </span>
+                          )}
+                        </span>
+                      </>
+                    )
+                    return (
+                      <li key={i}>
+                        {canGo ? (
+                          <button
+                            type="button"
+                            aria-current={now ? "true" : undefined}
+                            onClick={() => {
+                              if (start !== undefined) return seek(start)
+                              setSlide(i)
+                              setView("lecture")
+                            }}
+                            className="mini-board w-full"
+                          >
+                            <span className="sr-only">{start !== undefined ? `Play the video from ${formatTime(start)}: ` : "Show on the board: "}</span>
+                            {face}
+                          </button>
+                        ) : (
+                          <div className="mini-board" aria-current={now ? "true" : undefined}>
+                            {face}
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ol>
               </>
             )}
 
-            {material === "resources" &&
-              (resources.length === 0 ? (
-                <p className="text-lg text-ink-dim">No downloads for this course yet. The library has more.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {resources.map((r) => (
-                    <li key={r.id}>
-                      {r.hasFile ? (
-                        <a href={`/api/content/download/${r.id}`} className="inline-flex min-h-11 items-center gap-2 text-lg font-bold underline">
-                          <Download aria-hidden className="size-5 shrink-0" /> {r.title}
-                          <span className="font-normal text-ink-dim">({r.type}, PDF)</span>
-                        </a>
-                      ) : (
-                        <p className="flex min-h-11 flex-wrap items-center gap-x-2 text-lg">
-                          <span className="font-bold">{r.title}</span>
-                          <span className="text-ink-dim">({r.type}) · File coming soon</span>
-                        </p>
+            {material === "resources" && (
+              <div className="space-y-6">
+                {/* Practice first: the worksheets and workbooks are what a learner or teacher reaches for. */}
+                {worksheets.length > 0 && <ResourceList heading="Worksheets and workbooks" items={worksheets} />}
+                {(has.slides || has.notes || has.transcript) && (
+                  <section aria-labelledby="lesson-files">
+                    <h3 id="lesson-files" className="text-xl">This lesson</h3>
+                    <ul className="mt-1">
+                      {has.slides && (
+                        <li>
+                          <DownloadLink href={`${filesBase}/slides.pptx`} title="Slides" detail="PowerPoint, with teaching notes" />
+                        </li>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              ))}
+                      {has.notes && (
+                        <li>
+                          <DownloadLink href={`${filesBase}/notes.pdf`} title="Notes" detail="PDF" />
+                        </li>
+                      )}
+                      {has.transcript && (
+                        <li>
+                          <DownloadLink href={`${filesBase}/transcript.pdf`} title="Transcript" detail="PDF" />
+                        </li>
+                      )}
+                    </ul>
+                  </section>
+                )}
+                {otherFiles.length > 0 && <ResourceList heading="More for this course" items={otherFiles} />}
+                {resources.length === 0 && <p className="text-lg text-ink-dim">No worksheets for this course yet. The library has more.</p>}
+              </div>
+            )}
           </div>
         )}
       </section>
