@@ -13,8 +13,11 @@ const nextConfig: NextConfig = {
     return config
   },
   turbopack: {}, // Silence Turbopack warning when using webpack config
-  // Lesson files (slides, notes, transcript) are made on request in the site's own fonts.
-  outputFileTracingIncludes: { "/api/lessons/[id]/[file]": ["./assets/fonts/*.ttf"] },
+  // Lesson files (slides, notes, transcript) are made on request in the site's own fonts,
+  // and a slide with its own picture puts that picture in the PowerPoint.
+  outputFileTracingIncludes: {
+    "/api/lessons/[id]/[file]": ["./assets/fonts/*.ttf", "./assets/board/*", "./public/lessons/*/slides/*.{png,jpg,jpeg,webp}"],
+  },
   serverExternalPackages: ["pptxgenjs"],
   async redirects() {
     // Old KaiMath addresses keep working.

@@ -93,7 +93,7 @@ export function LessonEditor({ draft, courses, canPublish }: { draft: LessonDraf
         <div>
           <Label htmlFor="slides">Slides</Label>
           <Textarea id="slides" name="slides" rows={9} defaultValue={draft.slides} aria-describedby="slides-hint" />
-          <Hint id="slides-hint">Separate slides with a line containing only ---. The first line of each slide is its title.</Hint>
+          <Hint id="slides-hint">Separate slides with a line containing only ---. The first line of each slide is its title. A line such as Picture: /lessons/my-lesson/slides/1.png shows that picture as the slide.</Hint>
         </div>
         <div>
           <Label htmlFor="transcript">What you say (transcript)</Label>

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore, type RefObject } from "react"
 import { createPortal } from "react-dom"
+import Image from "next/image"
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, FileText, Play, Presentation, Printer, Puzzle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ActivityRunner } from "@/components/activities/ActivityRunner"
@@ -282,7 +283,12 @@ function NotesHandout({ title, context, notes }: { title: string; context?: stri
         <p>No notes for this lesson yet.</p>
       )}
       <footer>
-        {BRAND.name} · {typeof window !== "undefined" ? window.location.href.split("#")[0] : ""} · Shared under {BRAND.lessonLicence.name}
+        <p>
+          {BRAND.name} · {typeof window !== "undefined" ? window.location.href.split("#")[0] : ""}
+        </p>
+        <p>
+          Shared under <span className="nowrap">{BRAND.lessonLicence.name}</span>: free to copy and adapt for non-commercial teaching.
+        </p>
       </footer>
     </article>,
     document.body
@@ -518,14 +524,26 @@ export function LessonPlayer({
                     const now = i === shownSlide
                     const face = (
                       <>
-                        <span className="flex flex-1 flex-col gap-[0.4em] px-[6cqw] pb-[4cqw] pt-[5cqw] text-left">
-                          <span className="font-display text-[clamp(1.0625rem,7.5cqw,1.75rem)] font-bold leading-tight">
-                            <MathText text={s.title} />
+                        {s.image ? (
+                          // The slide's own picture: for a video lesson, the slide as the video shows it.
+                          <Image
+                            src={s.image}
+                            alt={`${s.title}. ${s.body.replace(/\n/g, " ")}`}
+                            width={1920}
+                            height={1080}
+                            sizes="(min-width: 1024px) 24rem, 100vw"
+                            className="block h-auto w-full"
+                          />
+                        ) : (
+                          <span className="flex flex-1 flex-col gap-[0.4em] px-[6cqw] pb-[4cqw] pt-[5cqw] text-left">
+                            <span className="font-display text-[clamp(1.0625rem,7.5cqw,1.75rem)] font-bold leading-tight">
+                              <MathText text={s.title} />
+                            </span>
+                            <span className="whitespace-pre-line font-display text-[clamp(0.875rem,5cqw,1.25rem)] leading-snug">
+                              <MathText text={s.body} />
+                            </span>
                           </span>
-                          <span className="whitespace-pre-line font-display text-[clamp(0.875rem,5cqw,1.25rem)] leading-snug">
-                            <MathText text={s.body} />
-                          </span>
-                        </span>
+                        )}
                         <span className="ledge flex min-h-9 items-center justify-between gap-2 border-t-[3px]! px-[6cqw] text-sm font-bold">
                           <span>
                             Slide <span className="tabular">{i + 1}</span> of <span className="tabular">{lesson.slides.length}</span>

@@ -432,6 +432,12 @@ body:has([data-lesson-workspace]) .dock { display: none; }
   body:has(#print-notes) > :not(#print-notes) { display: none !important; }
   #print-notes {
     display: block;
+    /* Its own page box with no margin, so the browser has nowhere to print its date and
+       address; the handout carries its own margin, repeated on every sheet. */
+    page: handout;
+    padding: 16mm 18mm;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
     color: #1c2a24;
     font-family: var(--font-andika), "Segoe UI", system-ui, sans-serif;
     font-size: 13pt;
@@ -445,6 +451,9 @@ body:has([data-lesson-workspace]) .dock { display: none; }
   #print-notes ul { list-style: disc; padding-left: 1.4rem; display: grid; gap: 0.5rem; }
   #print-notes li { break-inside: avoid; }
   .notes-handout-context { color: #4a5a52; font-size: 11pt; margin: 0; }
-  #print-notes footer { margin-top: 1.75rem; padding-top: 0.5rem; border-top: 1pt solid #dfe3dc; color: #4a5a52; font-size: 9.5pt; overflow-wrap: anywhere; }
+  #print-notes footer { margin-top: 1.75rem; padding-top: 0.5rem; border-top: 1pt solid #dfe3dc; color: #4a5a52; font-size: 9.5pt; }
+  #print-notes footer p { margin: 0; overflow-wrap: anywhere; }
+  #print-notes footer .nowrap { white-space: nowrap; }
 }
 @page { margin: 16mm; }
+@page handout { margin: 0; }

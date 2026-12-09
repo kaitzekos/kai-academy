@@ -1,6 +1,12 @@
 /** Shapes stored in the Lesson JSON columns. Parsed defensively because admins edit them. */
 
-export type Slide = { title: string; body: string }
+/** `image`: a picture of the slide stored on this site (for a video lesson, its frame from the video). */
+export type Slide = { title: string; body: string; image?: string }
+
+/** Only pictures served from this site's own folders: "/lessons/name/slides/1.png". */
+export const isSlideImage = (v: unknown): v is string =>
+  typeof v === "string" && /^\/(?!.*\.\.)[\w\-./]+\.(png|jpe?g|webp)$/i.test(v)
+
 /** `start` (seconds) ties a line to a moment in the lecture video, so it can be jumped to. */
 export type TranscriptLine = { slide: number; text: string; start?: number }
 
@@ -48,7 +54,7 @@ const asString = (v: unknown, fallback = "") => (typeof v === "string" ? v : fal
 export function parseSlides(v: unknown): Slide[] {
   return asArray(v).map((s) => {
     const o = (s ?? {}) as Record<string, unknown>
-    return { title: asString(o.title), body: asString(o.body) }
+    return { title: asString(o.title), body: asString(o.body), ...(isSlideImage(o.image) ? { image: o.image } : {}) }
   })
 }
 

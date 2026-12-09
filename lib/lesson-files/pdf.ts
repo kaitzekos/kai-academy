@@ -10,7 +10,7 @@ import { fontBytes, noteLines, splitFractions, type LessonFileSource } from "./s
  */
 
 const A4 = { w: 595.28, h: 841.89 }
-const M = { x: 50, top: 54, bottom: 64 }
+const M = { x: 50, top: 54, bottom: 72 }
 const WIDTH = A4.w - M.x * 2
 const INK = rgb(0x1c / 255, 0x2a / 255, 0x24 / 255)
 const DIM = rgb(0x4a / 255, 0x5a / 255, 0x52 / 255)
@@ -134,6 +134,8 @@ async function start(src: LessonFileSource, heading: string) {
   const fonts: Fonts = {
     body: await doc.embedFont(await fontBytes("Andika-Regular"), { subset: true }),
     bold: await doc.embedFont(await fontBytes("Andika-Bold"), { subset: true }),
+    // This copy of Playpen Sans Bold is cut down to Latin with fontTools: pdf-lib cannot
+    // read the full font's glyph map and drops or misspaces most letters.
     display: await doc.embedFont(await fontBytes("PlaypenSans-Bold"), { subset: true }),
   }
   const w = new Writer(doc, fonts)
@@ -149,12 +151,22 @@ async function start(src: LessonFileSource, heading: string) {
 
 async function finish(doc: PDFDocument, fonts: Fonts, src: LessonFileSource) {
   const pages = doc.getPages()
-  const line = `${BRAND.name} · ${src.url} · Shared under ${BRAND.lessonLicence.name}`
+  const size = 8.5
+  // Two short lines that never wrap: where the lesson lives, then the licence.
+  const fit = (text: string, room: number) => {
+    let t = text
+    while (t.length > 1 && fonts.body.widthOfTextAtSize(t, size) > room) t = t.slice(0, -2) + "…"
+    return t
+  }
+  const where = `${BRAND.name} · ${src.url}`
+  const licence = `Shared under ${BRAND.lessonLicence.name}: free to copy and adapt for non-commercial teaching.`
   pages.forEach((page, i) => {
-    page.drawLine({ start: { x: M.x, y: 44 }, end: { x: A4.w - M.x, y: 44 }, thickness: 0.8, color: TINT })
-    page.drawText(line, { x: M.x, y: 30, size: 8.5, font: fonts.body, color: DIM, maxWidth: WIDTH - 60 })
     const n = `${i + 1} of ${pages.length}`
-    page.drawText(n, { x: A4.w - M.x - fonts.body.widthOfTextAtSize(n, 8.5), y: 30, size: 8.5, font: fonts.body, color: DIM })
+    const nWidth = fonts.body.widthOfTextAtSize(n, size)
+    page.drawLine({ start: { x: M.x, y: 50 }, end: { x: A4.w - M.x, y: 50 }, thickness: 0.8, color: TINT })
+    page.drawText(fit(where, WIDTH - nWidth - 16), { x: M.x, y: 36, size, font: fonts.body, color: DIM })
+    page.drawText(n, { x: A4.w - M.x - nWidth, y: 36, size, font: fonts.body, color: DIM })
+    page.drawText(fit(licence, WIDTH), { x: M.x, y: 24, size, font: fonts.body, color: DIM })
   })
   return doc.save()
 }

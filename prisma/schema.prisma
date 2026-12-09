@@ -112,7 +112,7 @@ model Lesson {
   videoUrl        String?
   /// WebVTT captions for an uploaded video file.
   captionsUrl     String?
-  /// [{ "title": string, "body": string }]
+  /// [{ "title": string, "body": string, "image"?: "/lessons/…/slides/1.png" }]
   slides          Json     @default("[]")
   /// [{ "slide": number, "text": string }]
   transcript      Json     @default("[]")

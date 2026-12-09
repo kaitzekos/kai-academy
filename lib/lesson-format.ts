@@ -1,9 +1,10 @@
-import type { Activity, Slide } from "./lesson-types"
+import { isSlideImage, type Activity, type Slide } from "./lesson-types"
 
 /**
  * Plain-text formats so a teacher can author lessons without writing JSON.
  *
  * Slides: blocks separated by a line containing only ---. First line is the title.
+ *     A line "Picture: /lessons/name/slides/1.png" gives the slide a picture of itself.
  * Transcript: paragraphs separated by a blank line; paragraph N goes with slide N.
  *     A paragraph may start with a video time, "[1:05] Now try…", so learners can jump there.
  * Choice questions:
@@ -16,7 +17,7 @@ import type { Activity, Slide } from "./lesson-types"
  */
 
 export function slidesToText(slides: Slide[]) {
-  return slides.map((s) => [s.title, s.body].filter(Boolean).join("\n")).join("\n---\n")
+  return slides.map((s) => [s.title, s.body, s.image && `Picture: ${s.image}`].filter(Boolean).join("\n")).join("\n---\n")
 }
 
 export function textToSlides(text: string): Slide[] {
@@ -26,7 +27,10 @@ export function textToSlides(text: string): Slide[] {
     .filter(Boolean)
     .map((block) => {
       const [title, ...rest] = block.split("\n")
-      return { title: title.trim(), body: rest.join("\n").trim() }
+      const picture = rest.find((l) => /^picture:/i.test(l.trim()))
+      const image = picture?.trim().replace(/^picture:\s*/i, "")
+      const body = rest.filter((l) => l !== picture).join("\n").trim()
+      return { title: title.trim(), body, ...(isSlideImage(image) ? { image } : {}) }
     })
 }
 

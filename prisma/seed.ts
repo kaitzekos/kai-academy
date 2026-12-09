@@ -16,7 +16,7 @@ type LessonSeed = {
   title: string
   summary: string
   durationMinutes: number
-  slides: { title: string; body: string }[]
+  slides: { title: string; body: string; image?: string }[]
   /** One paragraph per slide. A video lesson gives each paragraph its start time in seconds. */
   transcript: (string | { start: number; text: string })[]
   notes: string
@@ -131,11 +131,11 @@ const SUBJECTS: SubjectSeed[] = [
             videoUrl: "/lessons/equivalent-fractions/lesson.mp4",
             captionsUrl: "/lessons/equivalent-fractions/captions.vtt",
             slides: [
-              { title: "Same amount, different names", body: "A bar cut in 2 with 1 shaded shows 1/2.\nThe same bar cut in 4 with 2 shaded shows 2/4.\n1/2 = 2/4" },
-              { title: "Cut every piece again", body: "1/2 = 2/4 = 3/6 = 4/8\nMore pieces, each one smaller. The shaded amount never changes." },
-              { title: "Multiply the top and the bottom by the same number", body: "1/2 × 3 on top and bottom = 3/6\n2/3 × 2 on top and bottom = 4/6" },
-              { title: "Divide to simplify", body: "6/8 ÷ 2 on top and bottom = 3/4\nFewer, bigger pieces. Same amount." },
-              { title: "Remember", body: "Equivalent fractions show the same amount.\nMultiply or divide the top and the bottom by the same number.\nNever add the same number to both: 1/2 is not 2/3." },
+              { title: "Same amount, different names", body: "A bar cut in 2 with 1 shaded shows 1/2.\nThe same bar cut in 4 with 2 shaded shows 2/4.\n1/2 = 2/4", image: "/lessons/equivalent-fractions/slides/1.png" },
+              { title: "Cut every piece again", body: "1/2 = 2/4 = 3/6 = 4/8\nMore pieces, each one smaller. The shaded amount never changes.", image: "/lessons/equivalent-fractions/slides/2.png" },
+              { title: "Multiply the top and the bottom by the same number", body: "1/2 × 3 on top and bottom = 3/6\n2/3 × 2 on top and bottom = 4/6", image: "/lessons/equivalent-fractions/slides/3.png" },
+              { title: "Divide to simplify", body: "6/8 ÷ 2 on top and bottom = 3/4\nFewer, bigger pieces. Same amount.", image: "/lessons/equivalent-fractions/slides/4.png" },
+              { title: "Remember", body: "Equivalent fractions show the same amount.\nMultiply or divide the top and the bottom by the same number.\nNever add the same number to both: 1/2 is not 2/3.", image: "/lessons/equivalent-fractions/slides/5.png" },
             ],
             transcript: [
               { start: 0, text: "Hello! Today we are learning about equivalent fractions. Here is a bar cut into two equal pieces, with one piece shaded. That is one half. Here is the same bar cut into four equal pieces, with two shaded. That is two quarters. Look closely. The shaded part is exactly the same size. One half and two quarters are equivalent fractions: the same amount, with different names." },
